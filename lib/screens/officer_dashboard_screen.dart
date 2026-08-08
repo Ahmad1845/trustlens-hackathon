@@ -154,7 +154,7 @@ class _OfficerDashboardScreenState extends State<OfficerDashboardScreen> {
         subtitle: Row(
           children: [
             Text('Risk Level: '),
-            Text(app.riskLevel.toUpperCase(), style: TextStyle(
+            Text(app.riskLevel?.toUpperCase() ?? 'UNKNOWN', style: TextStyle(
               color: app.riskLevel == 'High' ? AppTheme.riskHigh : (app.riskLevel == 'Medium' ? AppTheme.riskMedium : AppTheme.riskLow),
               fontWeight: FontWeight.bold,
             )),
