@@ -33,7 +33,7 @@ class TrustLensApp extends StatelessWidget {
       ],
       child: MaterialApp(
         title: 'TrustLens',
-        theme: AppTheme.lightTheme,
+        theme: AppTheme.darkTheme,
         home: const MainLayout(),
         debugShowCheckedModeBanner: false,
       ),
@@ -68,6 +68,17 @@ class _MainLayoutState extends State<MainLayout> {
             Text(_currentIndex == 0 ? 'TrustLens Onboarding' : 'TrustLens Compliance'),
           ],
         ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16.0),
+            child: Center(
+              child: Text(
+                'پاکستان زندہ باد',
+                style: AppTheme.urduTextStyle(),
+              ),
+            ),
+          ),
+        ],
       ),
       body: _screens[_currentIndex],
       bottomNavigationBar: BottomNavigationBar(

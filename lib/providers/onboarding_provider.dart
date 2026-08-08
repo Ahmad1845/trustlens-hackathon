@@ -46,7 +46,7 @@ class OnboardingProvider extends ChangeNotifier {
     _setLoading(false);
   }
 
-  Future<void> submitApplication(ApplicantModel applicant) async {
+  Future<bool> submitApplication(ApplicantModel applicant) async {
     _setLoading(true);
 
     // 1. Insert to Supabase to get ID
@@ -54,7 +54,7 @@ class OnboardingProvider extends ChangeNotifier {
     if (insertedId == null) {
       // Error handling logic could go here, e.g. throw an exception
       _setLoading(false);
-      return;
+      return false;
     }
 
     final savedApplicant = applicant.copyWith(id: insertedId);
@@ -89,6 +89,7 @@ class OnboardingProvider extends ChangeNotifier {
     }
     
     _setLoading(false);
+    return true;
   }
 
   Future<void> updateStatus(String id, String newStatus) async {

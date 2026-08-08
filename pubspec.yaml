@@ -17,6 +17,9 @@ dependencies:
   lucide_icons: ^0.257.0
   flutter_dotenv: ^6.0.1
   fl_chart: ^1.2.0
+  google_fonts: ^8.2.1
+  flutter_animate: ^4.5.2
+  shimmer: ^3.0.0
 
 dev_dependencies:
   flutter_test:

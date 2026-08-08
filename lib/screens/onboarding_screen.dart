@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import '../models/applicant_model.dart';
 import '../providers/onboarding_provider.dart';
 import '../services/cnic_validator.dart';
+import '../app_theme.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({Key? key}) : super(key: key);
@@ -23,6 +25,19 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   String _employmentType = 'salaried';
   String _purpose = 'personal';
   bool _submitted = false;
+  bool _isScanning = false;
+  bool _isVerified = false;
+
+  void _simulateScan() async {
+    setState(() => _isScanning = true);
+    await Future.delayed(const Duration(seconds: 2));
+    if (mounted) {
+      setState(() {
+        _isScanning = false;
+        _isVerified = true;
+      });
+    }
+  }
 
   void _submit() async {
     if (_formKey.currentState!.validate()) {
@@ -36,11 +51,22 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         city: _cityController.text,
       );
 
-      await context.read<OnboardingProvider>().submitApplication(applicant);
+      final success = await context.read<OnboardingProvider>().submitApplication(applicant);
       
-      setState(() {
-        _submitted = true;
-      });
+      if (success) {
+        setState(() {
+          _submitted = true;
+        });
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Database Error: RLS Policy is blocking the save!'),
+              backgroundColor: Colors.red,
+            )
+          );
+        }
+      }
     }
   }
 
@@ -53,9 +79,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.check_circle, color: Colors.green, size: 80),
+            const Icon(Icons.check_circle, color: Colors.green, size: 80).animate().scale(curve: Curves.easeOutBack),
             const SizedBox(height: 16),
-            const Text('Application Received\nUnder Review', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+            const Text('Application Received\nUnder Review', textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)).animate().fade().slideY(),
             const SizedBox(height: 24),
             ElevatedButton(
               onPressed: () {
@@ -67,6 +93,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   _incomeController.clear();
                   _volumeController.clear();
                   _cityController.clear();
+                  _isVerified = false;
                 });
               },
               child: const Text('Start New Application'),
@@ -83,7 +110,20 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Customer Onboarding', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                _buildStep(1, 'Identify', true),
+                Container(width: 40, height: 2, color: AppTheme.primaryColor),
+                _buildStep(2, 'Business', false),
+                Container(width: 40, height: 2, color: Colors.white24),
+                _buildStep(3, 'Review', false),
+              ],
+            ),
+            const SizedBox(height: 32),
+            const Text('Business Details', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.white)),
+            const SizedBox(height: 8),
+            const Text('Please provide the core operational details of your entity to establish baseline compliance parameters.', style: TextStyle(color: Colors.white70)),
             const SizedBox(height: 24),
             TextFormField(
               controller: _nameController,
@@ -140,9 +180,35 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
               decoration: const InputDecoration(labelText: 'City'),
               validator: (v) => v!.isEmpty ? 'Required' : null,
             ),
+            const SizedBox(height: 16),
+            
+            // Document Scan Section
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: _isVerified ? Colors.green.withOpacity(0.1) : Colors.grey.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: _isVerified ? Colors.green : Colors.grey.withOpacity(0.5))
+              ),
+              child: Row(
+                children: [
+                  Icon(_isVerified ? Icons.verified_user : Icons.document_scanner, color: _isVerified ? Colors.green : Colors.grey),
+                  const SizedBox(width: 16),
+                  Expanded(child: Text(_isVerified ? 'Identity Verified via NADRA' : 'Scan CNIC required')),
+                  if (!_isVerified)
+                    TextButton(
+                      onPressed: _isScanning ? null : _simulateScan,
+                      child: _isScanning 
+                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Text('Scan Now'),
+                    )
+                ],
+              ),
+            ).animate().fadeIn(),
+            
             const SizedBox(height: 32),
             ElevatedButton(
-              onPressed: isLoading ? null : _submit,
+              onPressed: (isLoading || !_isVerified) ? null : _submit,
               child: isLoading 
                 ? const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -157,6 +223,29 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildStep(int step, String label, bool isActive) {
+    return Column(
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: isActive ? AppTheme.primaryColor : Colors.transparent,
+            shape: BoxShape.circle,
+            border: Border.all(color: isActive ? AppTheme.primaryColor : Colors.white24, width: 2),
+          ),
+          child: Center(
+            child: isActive 
+                ? const Icon(Icons.check, size: 16, color: Colors.black)
+                : Text(step.toString(), style: const TextStyle(color: Colors.white54, fontWeight: FontWeight.bold)),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(label, style: TextStyle(fontSize: 12, color: isActive ? Colors.white : Colors.white54)),
+      ],
     );
   }
 }

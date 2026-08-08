@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrustLens Architecture Diagram</title>
+    <script type="module">
+      import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.esm.min.mjs';
+      mermaid.initialize({ 
+          startOnLoad: true, 
+          theme: 'base',
+          themeVariables: {
+              primaryColor: '#e8f5e9',
+              primaryTextColor: '#000',
+              primaryBorderColor: '#01411C',
+              lineColor: '#01411C',
+              secondaryColor: '#f1f8e9',
+              tertiaryColor: '#fff'
+          }
+      });
+    </script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #fcfcfc;
+            text-align: center;
+            padding: 40px;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+            display: inline-block;
+            margin-top: 20px;
+        }
+        h2 {
+            color: #01411C;
+        }
+        .instructions {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <h2>TrustLens System Architecture</h2>
+    <p class="instructions">
+        <strong>Tip for your Pitch Deck:</strong> You can take a clean screenshot of this diagram, or if you are using Google Chrome, <br> right-click the diagram and select <strong>"Save image as..."</strong> to download it directly as a high-quality file!
+    </p>
+
+    <div class="container">
+        <div class="mermaid">
+            graph TD
+                %% Nodes
+                User((User))
+                UI[Flutter Frontend App]
+                State[OnboardingProvider State]
+                Supa[(Supabase Database)]
+                Groq{Groq AI Engine \n Llama 3}
+                Fallback[Offline Math Fallback]
+
+                %% Flow
+                User -->|Fills Form / Views Dashboard| UI
+                UI -->|Updates State| State
+                State -->|1. Request Risk Analysis| Groq
+                Groq -->|2. Returns JSON Score| State
+                
+                %% Fallback Path
+                Groq -.->|If API Fails| Fallback
+                Fallback -.->|Returns Calculated Score| State
+
+                %% Database Path
+                State -->|3. Persist Application| Supa
+
+                %% Styling
+                style User fill:#eeeeee,stroke:#333,stroke-width:2px
+                style UI fill:#01411C,stroke:#fff,stroke-width:2px,color:#fff
+                style State fill:#e0e0e0,stroke:#333,stroke-width:2px
+                style Supa fill:#3ecf8e,stroke:#333,stroke-width:2px
+                style Groq fill:#f97316,stroke:#fff,stroke-width:2px,color:#fff
+                style Fallback fill:#ef4444,stroke:#fff,stroke-width:2px,color:#fff
+        </div>
+    </div>
+</body>
+</html>

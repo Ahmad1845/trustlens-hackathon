@@ -7,9 +7,17 @@ import '../widgets/risk_badge.dart';
 import '../widgets/risk_distribution_chart.dart';
 import 'case_review_modal.dart';
 import '../app_theme.dart';
-
-class OfficerDashboardScreen extends StatelessWidget {
+import 'package:flutter_animate/flutter_animate.dart';
+import 'package:shimmer/shimmer.dart';
+class OfficerDashboardScreen extends StatefulWidget {
   const OfficerDashboardScreen({Key? key}) : super(key: key);
+
+  @override
+  State<OfficerDashboardScreen> createState() => _OfficerDashboardScreenState();
+}
+
+class _OfficerDashboardScreenState extends State<OfficerDashboardScreen> {
+  String _selectedFilter = 'All';
 
   void _showCaseReview(BuildContext context, ApplicantModel applicant) {
     showModalBottomSheet(
@@ -30,8 +38,12 @@ class OfficerDashboardScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<OnboardingProvider>();
     final allApps = provider.applications;
-    final eddQueue = provider.eddQueue;
     final distribution = provider.riskDistribution;
+
+    List<ApplicantModel> filteredList = allApps;
+    if (_selectedFilter != 'All') {
+      filteredList = allApps.where((app) => app.riskLevel == _selectedFilter).toList();
+    }
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -56,7 +68,7 @@ class OfficerDashboardScreen extends StatelessWidget {
               Expanded(
                 child: _SummaryCard(
                   title: 'EDD\nQueue',
-                  value: eddQueue.length.toString(),
+                  value: provider.eddQueue.length.toString(),
                   icon: LucideIcons.alertTriangle,
                   color: AppTheme.riskHigh,
                 ),
@@ -84,23 +96,46 @@ class OfficerDashboardScreen extends StatelessWidget {
           ),
           const SizedBox(height: 24),
           
-          // EDD Queue Section
-          const Text('Enhanced Due Diligence (EDD) Queue', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: AppTheme.riskHigh)),
-          const SizedBox(height: 12),
-          if (eddQueue.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(24.0),
-              child: Center(child: Text('No cases in EDD queue. All clear! 🎉')),
-            )
-          else
-            ...eddQueue.map((app) => _buildApplicationCard(context, app)),
+          // Filters Section
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: ['All', 'High', 'Medium', 'Low'].map((filter) {
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8.0),
+                  child: ChoiceChip(
+                    label: Text(filter == 'All' ? 'All Applications' : '$filter Risk'),
+                    selected: _selectedFilter == filter,
+                    onSelected: (selected) {
+                      if (selected) {
+                        setState(() => _selectedFilter = filter);
+                      }
+                    },
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: 16),
 
-          const SizedBox(height: 32),
-          
-          // All Applications Section
-          const Text('Recent Applications (All)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-          const SizedBox(height: 12),
-          ...allApps.map((app) => _buildApplicationCard(context, app)),
+          // Applications List
+          if (filteredList.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(32.0),
+              child: Center(
+                child: Column(
+                  children: [
+                    Icon(LucideIcons.shieldCheck, size: 64, color: AppTheme.primaryColor.withOpacity(0.5)),
+                    const SizedBox(height: 16),
+                    const Text('All clear! 🎉', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: AppTheme.primaryColor)),
+                    const SizedBox(height: 8),
+                    const Text('No applications match this filter.', style: TextStyle(color: Colors.grey)),
+                  ],
+                ),
+              ),
+            ).animate().fade().scale()
+          else
+            ...filteredList.map((app) => _buildApplicationCard(context, app)),
         ],
       ),
     );
@@ -110,12 +145,33 @@ class OfficerDashboardScreen extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: ListTile(
-        onTap: () => _showCaseReview(context, app),
-        title: Text(app.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text('Status: ${app.status.toUpperCase()}'),
-        trailing: RiskBadge(riskLevel: app.riskLevel),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: CircleAvatar(
+          backgroundColor: AppTheme.surfaceColor,
+          child: Icon(LucideIcons.user, color: AppTheme.primaryColor),
+        ),
+        title: Text(app.name, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+        subtitle: Row(
+          children: [
+            Text('Risk Level: '),
+            Text(app.riskLevel.toUpperCase(), style: TextStyle(
+              color: app.riskLevel == 'High' ? AppTheme.riskHigh : (app.riskLevel == 'Medium' ? AppTheme.riskMedium : AppTheme.riskLow),
+              fontWeight: FontWeight.bold,
+            )),
+          ],
+        ),
+        trailing: ElevatedButton(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Colors.white.withOpacity(0.1),
+            foregroundColor: Colors.white,
+            elevation: 0,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          ),
+          onPressed: () => _showCaseReview(context, app),
+          child: const Text('Review'),
+        ),
       ),
-    );
+    ).animate().fade(duration: 400.ms).slideX(begin: 0.1);
   }
 }
 
@@ -134,23 +190,29 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      elevation: 0,
-      color: color.withOpacity(0.1),
-      shape: RoundedRectangleBorder(
+    return Container(
+      decoration: BoxDecoration(
+        gradient: AppTheme.premiumGradient(color),
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: color.withOpacity(0.3)),
+        border: Border.all(color: color.withOpacity(0.3)),
+        boxShadow: [
+          BoxShadow(
+            color: color.withOpacity(0.2),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          )
+        ]
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: color),
+            Icon(icon, color: Colors.white),
             const SizedBox(height: 12),
-            Text(value, style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: color)),
+            Text(value, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: Colors.white)),
             const SizedBox(height: 4),
-            Text(title, style: TextStyle(fontSize: 12, color: color.withOpacity(0.8))),
+            Text(title, style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.8))),
           ],
         ),
       ),
