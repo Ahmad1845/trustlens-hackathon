@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/applicant_model.dart';
 import '../providers/onboarding_provider.dart';
 import '../widgets/risk_badge.dart';
+import '../app_theme.dart';
 
 class CaseReviewModal extends StatelessWidget {
   final ApplicantModel applicant;
@@ -18,10 +19,10 @@ class CaseReviewModal extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(24),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppTheme.backgroundColor,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
-        border: Border(top: BorderSide(color: AppTheme.primaryColor, width: 2)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+        border: const Border(top: BorderSide(color: AppTheme.primaryColor, width: 2)),
       ),
       child: SingleChildScrollView(
         child: Column(
